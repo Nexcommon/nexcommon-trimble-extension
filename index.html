@@ -34,6 +34,7 @@
     <span id="nota-sub">Verifica dell'elenco elaborati con i file del progetto</span>
   </a>
 
+  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v2</small>
   <small>Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
     copia l'indirizzo <span id="indirizzi"></span></small>
 </main>
@@ -72,8 +73,20 @@
         var leggi = api.project.getProject ? api.project.getProject() : api.project.getCurrentProject();
         return leggi.then(function (p) {
           box.textContent = "Progetto Trimble Connect: " + ((p && p.name) || "—");
-          if (p && p.id && /^[A-Za-z0-9_-]{4,64}$/.test(p.id)) {
-            var nota = MODULO + "/?progetto=" + encodeURIComponent(p.id);
+          // ID del progetto: dalla Workspace API, altrimenti dall'indirizzo di Trimble Connect
+          // (…/projects/<ID>/…) che il browser passa come pagina di provenienza.
+          var id = String((p && (p.id || p.projectId || p.identifier)) || "").trim();
+          var fonte = "API";
+          if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
+            var m = String(document.referrer || "").match(/\/projects\/([A-Za-z0-9_-]{4,64})/);
+            id = m ? m[1] : "";
+            fonte = "indirizzo";
+          }
+          document.getElementById("diagnostica").textContent =
+            "Estensione v2 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            " · campi API: " + (p ? Object.keys(p).join(", ") : "nessuno");
+          if (/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
+            var nota = MODULO + "/?progetto=" + encodeURIComponent(id);
             document.getElementById("link-nota").href = nota;
             document.getElementById("nota-sub").textContent =
               "Si apre con il progetto «" + (p.name || p.id) + "» già selezionato";
@@ -81,8 +94,9 @@
           }
         });
       })
-      .catch(function () {
+      .catch(function (e) {
         box.textContent = "Progetto Trimble Connect non letto (i pulsanti funzionano comunque).";
+        document.getElementById("diagnostica").textContent = "Estensione v2 · errore: " + (e && e.message ? e.message : e);
       });
   })();
 </script>
