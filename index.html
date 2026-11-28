@@ -31,7 +31,7 @@
   </a>
   <a class="pulsante secondario" id="link-nota" target="_blank" rel="noopener">
     Apri la Nota di Ricezione Elaborati
-    <span>Verifica dell'elenco elaborati con i file del progetto</span>
+    <span id="nota-sub">Verifica dell'elenco elaborati con i file del progetto</span>
   </a>
 
   <small>Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
@@ -43,6 +43,8 @@
   var DASHBOARD = "https://nexcommon-qc-dashboard-production-c223.up.railway.app";
   // La Nota passa dalla dashboard (/api/modulo/apri): chi è già collegato entra senza secondo accesso.
   var NOTA      = DASHBOARD + "/api/modulo/apri";
+  // Con il progetto letto da Trimble Connect la Nota si apre con il progetto già selezionato.
+  var MODULO    = "https://verifica-elaborati-production.up.railway.app";
 
   document.getElementById("link-dashboard").href = DASHBOARD;
   document.getElementById("link-nota").href = NOTA;
@@ -70,6 +72,13 @@
         var leggi = api.project.getProject ? api.project.getProject() : api.project.getCurrentProject();
         return leggi.then(function (p) {
           box.textContent = "Progetto Trimble Connect: " + ((p && p.name) || "—");
+          if (p && p.id && /^[A-Za-z0-9_-]{4,64}$/.test(p.id)) {
+            var nota = MODULO + "/?progetto=" + encodeURIComponent(p.id);
+            document.getElementById("link-nota").href = nota;
+            document.getElementById("nota-sub").textContent =
+              "Si apre con il progetto «" + (p.name || p.id) + "» già selezionato";
+            document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + nota;
+          }
         });
       })
       .catch(function () {
