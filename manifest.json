@@ -1,0 +1,7 @@
+{
+  "title": "Nexcommon Report",
+  "icon": "https://nexcommon.github.io/nexcommon-trimble-extension/icona.svg",
+  "url": "https://nexcommon.github.io/nexcommon-trimble-extension/index.html",
+  "description": "Apre Nexcommon Report e la Nota di Ricezione Elaborati dal progetto Trimble Connect.",
+  "enabled": true
+}

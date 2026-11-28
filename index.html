@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexcommon Report</title>
+<style>
+  :root { --verde:#146E6A; --testo:#1d2733; --grigio:#5b6876; --bordo:#dfe5ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial,Helvetica,sans-serif; color:var(--testo); background:#f6f8fa; }
+  main { max-width:640px; margin:40px auto; padding:0 20px; }
+  h1 { font-size:22px; margin:0 0 6px; color:var(--verde); }
+  p { color:var(--grigio); font-size:14px; line-height:1.5; margin:0 0 18px; }
+  .progetto { font-size:13px; background:#fff; border:1px solid var(--bordo); border-radius:8px; padding:10px 12px; margin-bottom:22px; }
+  a.pulsante { display:block; text-decoration:none; background:var(--verde); color:#fff; font-weight:700;
+               font-size:16px; padding:16px 18px; border-radius:10px; margin-bottom:12px; }
+  a.pulsante span { display:block; font-weight:400; font-size:13px; opacity:.85; margin-top:3px; }
+  a.pulsante.secondario { background:#fff; color:var(--verde); border:2px solid var(--verde); }
+  small { display:block; color:var(--grigio); font-size:12px; margin-top:18px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nexcommon Report</h1>
+  <p>Piattaforma di ITS Controlli Tecnici per la verifica della progettazione. Si apre in una nuova scheda del browser.</p>
+  <div class="progetto" id="progetto">Progetto Trimble Connect: lettura in corso…</div>
+
+  <a class="pulsante" id="link-dashboard" target="_blank" rel="noopener">
+    Apri Nexcommon Report
+    <span>Dashboard dei rilievi e schede ispettive</span>
+  </a>
+  <a class="pulsante secondario" id="link-nota" target="_blank" rel="noopener">
+    Apri la Nota di Ricezione Elaborati
+    <span>Verifica dell'elenco elaborati con i file del progetto</span>
+  </a>
+
+  <small>Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
+    copia l'indirizzo <span id="indirizzi"></span></small>
+</main>
+
+<script>
+  // Indirizzi della piattaforma: se cambiano, si aggiornano solo qui.
+  var DASHBOARD = "https://nexcommon-qc-dashboard-production-c223.up.railway.app";
+  // La Nota passa dalla dashboard (/api/modulo/apri): chi è già collegato entra senza secondo accesso.
+  var NOTA      = DASHBOARD + "/api/modulo/apri";
+
+  document.getElementById("link-dashboard").href = DASHBOARD;
+  document.getElementById("link-nota").href = NOTA;
+  document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + NOTA;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/trimble-connect-workspace-api@0.3.38/dist/iife/trimbleconnect.workspace.api.js"></script>
+<script>
+  // Collegamento con Trimble Connect: voce nel menu a sinistra e nome del progetto aperto.
+  // Se la pagina è aperta fuori da Trimble Connect, i pulsanti funzionano lo stesso.
+  (function () {
+    var box = document.getElementById("progetto");
+    if (window.parent === window || typeof TrimbleConnectWorkspace === "undefined") {
+      box.textContent = "Pagina aperta fuori da Trimble Connect.";
+      return;
+    }
+    TrimbleConnectWorkspace.connect(window.parent, function () {}, 30000)
+      .then(function (api) {
+        try {
+          api.ui.setMenu({
+            title: "Nexcommon Report",
+            icon: new URL("icona.svg", window.location.href).href,
+            command: "nexcommon_report"
+          });
+        } catch (e) {}
+        var leggi = api.project.getProject ? api.project.getProject() : api.project.getCurrentProject();
+        return leggi.then(function (p) {
+          box.textContent = "Progetto Trimble Connect: " + ((p && p.name) || "—");
+        });
+      })
+      .catch(function () {
+        box.textContent = "Progetto Trimble Connect non letto (i pulsanti funzionano comunque).";
+      });
+  })();
+</script>
+</body>
+</html>
