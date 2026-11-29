@@ -22,41 +22,41 @@
 <body>
 <main>
   <h1>Nexcommon Report</h1>
-  <p>Piattaforma di ITS Controlli Tecnici per la verifica della progettazione. Si apre in una nuova scheda del browser.</p>
+  <p>Autoverifica del tuo lavoro prima di inviarlo al PM: controlla con le regole di Nexcommon Report i ToDo che hai redatto in questo progetto e le eventuali anomalie. Si apre in una nuova scheda del browser.</p>
   <div class="progetto" id="progetto">Progetto Trimble Connect: lettura in corso…</div>
 
-  <a class="pulsante" id="link-mio-report" target="_blank" rel="noopener">
+  <a class="pulsante" id="link-mio-report" target="_blank" rel="noopener" aria-disabled="true"
+     style="opacity:.55;pointer-events:none">
     Il mio report di verifica
-    <span id="mio-report-sub">I ToDo della tua disciplina e quelli che hai creato o commentato, con le anomalie</span>
-  </a>
-  <a class="pulsante secondario" id="link-dashboard" target="_blank" rel="noopener">
-    Apri Nexcommon Report
-    <span>Dashboard dei rilievi e schede ispettive</span>
-  </a>
-  <a class="pulsante secondario" id="link-nota" target="_blank" rel="noopener">
-    Apri la Nota di Ricezione Elaborati
-    <span id="nota-sub">Verifica dell'elenco elaborati con i file del progetto</span>
+    <span id="mio-report-sub">Lettura del progetto e dell'utente Trimble in corso…</span>
   </a>
 
-  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v3</small>
-  <small>Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
+  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v4</small>
+  <small id="aiuto" style="display:none">Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
     copia l'indirizzo <span id="indirizzi"></span></small>
 </main>
 
 <script>
   // Indirizzi della piattaforma: se cambiano, si aggiornano solo qui.
   var DASHBOARD = "https://nexcommon-qc-dashboard-production-c223.up.railway.app";
-  // La Nota passa dalla dashboard (/api/modulo/apri): chi è già collegato entra senza secondo accesso.
-  var NOTA      = DASHBOARD + "/api/modulo/apri";
-  // Con il progetto letto da Trimble Connect la Nota si apre con il progetto già selezionato.
-  var MODULO    = "https://verifica-elaborati-production.up.railway.app";
   // Report dell'ispettore: la dashboard (dalla 1.2.6) importa il progetto e mostra i rilievi di chi ha aperto l'estensione.
+  // v4: è l'unico pulsante; si attiva solo quando progetto e utente Trimble sono stati letti,
+  // così non apre mai la dashboard completa.
   var MIO_REPORT = DASHBOARD + "/";
 
-  document.getElementById("link-dashboard").href = DASHBOARD;
-  document.getElementById("link-mio-report").href = MIO_REPORT;
-  document.getElementById("link-nota").href = NOTA;
-  document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + NOTA;
+  function attivaReport(url, sottotitolo) {
+    var a = document.getElementById("link-mio-report");
+    a.href = url;
+    a.removeAttribute("aria-disabled");
+    a.style.opacity = "";
+    a.style.pointerEvents = "";
+    document.getElementById("mio-report-sub").textContent = sottotitolo;
+    document.getElementById("indirizzi").textContent = url;
+    document.getElementById("aiuto").style.display = "";
+  }
+  function reportNonDisponibile(motivo) {
+    document.getElementById("mio-report-sub").textContent = motivo;
+  }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/trimble-connect-workspace-api@0.3.38/dist/iife/trimbleconnect.workspace.api.js"></script>
 <script>
@@ -66,6 +66,7 @@
     var box = document.getElementById("progetto");
     if (window.parent === window || typeof TrimbleConnectWorkspace === "undefined") {
       box.textContent = "Pagina aperta fuori da Trimble Connect.";
+      reportNonDisponibile("Il report si apre solo dall'interno di un progetto Trimble Connect.");
       return;
     }
     TrimbleConnectWorkspace.connect(window.parent, function () {}, 30000)
@@ -96,30 +97,27 @@
             fonte = "indirizzo";
           }
           document.getElementById("diagnostica").textContent =
-            "Estensione v3 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
-            " · utente: " + (emailUtente || nomeUtente || "non letto") +
-            " · campi API: " + (p ? Object.keys(p).join(", ") : "nessuno");
-          if (/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
-            var nota = MODULO + "/?progetto=" + encodeURIComponent(id) +
-                       (p && p.name ? "&nome=" + encodeURIComponent(p.name) : "");
-            document.getElementById("link-nota").href = nota;
-            document.getElementById("nota-sub").textContent =
-              "Si apre con il progetto «" + (p.name || p.id) + "» già selezionato";
-            document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + nota;
+            "Estensione v4 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            " · utente: " + (emailUtente || nomeUtente || "non letto");
+          if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
+            reportNonDisponibile("Progetto Trimble non letto: ricarica la pagina (Ctrl+F5) e riprova.");
+          } else if (!emailUtente && !nomeUtente) {
+            reportNonDisponibile("Utente Trimble non letto: ricarica la pagina (Ctrl+F5) e riprova.");
+          } else {
             var mio = MIO_REPORT + "?progetto=" + encodeURIComponent(id) +
                       (p && p.name ? "&nome=" + encodeURIComponent(p.name) : "") +
                       (emailUtente ? "&ispettore=" + encodeURIComponent(emailUtente) : "") +
                       (nomeUtente ? "&nome_ispettore=" + encodeURIComponent(nomeUtente) : "");
-            document.getElementById("link-mio-report").href = mio;
-            document.getElementById("mio-report-sub").textContent =
-              "Progetto «" + (p.name || id) + "»" + (nomeUtente ? " · ispettore " + nomeUtente : "") +
-              ": ToDo della tua disciplina e quelli che hai creato o commentato, con le anomalie";
+            attivaReport(mio,
+              "Progetto «" + (p.name || id) + "»" + (nomeUtente ? " · " + nomeUtente : "") +
+              ": i ToDo che hai creato o commentato e quelli della tua disciplina, con le anomalie da correggere prima dell'invio al PM");
           }
         });
       })
       .catch(function (e) {
-        box.textContent = "Progetto Trimble Connect non letto (i pulsanti funzionano comunque).";
-        document.getElementById("diagnostica").textContent = "Estensione v3 · errore: " + (e && e.message ? e.message : e);
+        box.textContent = "Progetto Trimble Connect non letto.";
+        reportNonDisponibile("Collegamento con Trimble Connect non riuscito: ricarica la pagina (Ctrl+F5) e riprova.");
+        document.getElementById("diagnostica").textContent = "Estensione v4 · errore: " + (e && e.message ? e.message : e);
       });
   })();
 </script>
