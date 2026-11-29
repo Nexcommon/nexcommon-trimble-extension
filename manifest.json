@@ -1,7 +1,7 @@
 {
   "title": "Nexcommon Report",
   "icon": "https://nexcommon.github.io/nexcommon-trimble-extension/icona.svg",
-  "url": "https://nexcommon.github.io/nexcommon-trimble-extension/index.html",
+  "url": "https://nexcommon.github.io/nexcommon-trimble-extension/index.html?v=6",
   "description": "Autoverifica dell'ispettore prima dell'invio al PM: anomalie dei ToDo e correzioni proposte.",
   "enabled": true,
   "extensionType": [
