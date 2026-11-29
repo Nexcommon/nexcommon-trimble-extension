@@ -31,7 +31,7 @@
     <span id="mio-report-sub">Lettura del progetto e dell'utente Trimble in corso…</span>
   </a>
 
-  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v4</small>
+  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v5</small>
   <small id="aiuto" style="display:none">Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
     copia l'indirizzo <span id="indirizzi"></span></small>
 </main>
@@ -42,7 +42,8 @@
   // Report dell'ispettore: la dashboard (dalla 1.2.6) importa il progetto e mostra i rilievi di chi ha aperto l'estensione.
   // v4: è l'unico pulsante; si attiva solo quando progetto e utente Trimble sono stati letti,
   // così non apre mai la dashboard completa.
-  var MIO_REPORT = DASHBOARD + "/";
+  // v5: pagina /autoverifica (dashboard 1.2.7): mostra solo l'esito, non la piattaforma.
+  var MIO_REPORT = DASHBOARD + "/autoverifica";
 
   function attivaReport(url, sottotitolo) {
     var a = document.getElementById("link-mio-report");
@@ -97,7 +98,7 @@
             fonte = "indirizzo";
           }
           document.getElementById("diagnostica").textContent =
-            "Estensione v4 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            "Estensione v5 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
             " · utente: " + (emailUtente || nomeUtente || "non letto");
           if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
             reportNonDisponibile("Progetto Trimble non letto: ricarica la pagina (Ctrl+F5) e riprova.");
@@ -110,14 +111,14 @@
                       (nomeUtente ? "&nome_ispettore=" + encodeURIComponent(nomeUtente) : "");
             attivaReport(mio,
               "Progetto «" + (p.name || id) + "»" + (nomeUtente ? " · " + nomeUtente : "") +
-              ": i ToDo che hai creato o commentato e quelli della tua disciplina, con le anomalie da correggere prima dell'invio al PM");
+              ": esito del controllo dei tuoi ToDo — «Tutto OK» o le anomalie da correggere prima dell'invio al PM");
           }
         });
       })
       .catch(function (e) {
         box.textContent = "Progetto Trimble Connect non letto.";
         reportNonDisponibile("Collegamento con Trimble Connect non riuscito: ricarica la pagina (Ctrl+F5) e riprova.");
-        document.getElementById("diagnostica").textContent = "Estensione v4 · errore: " + (e && e.message ? e.message : e);
+        document.getElementById("diagnostica").textContent = "Estensione v5 · errore: " + (e && e.message ? e.message : e);
       });
   })();
 </script>
