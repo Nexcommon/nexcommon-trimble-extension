@@ -25,7 +25,11 @@
   <p>Piattaforma di ITS Controlli Tecnici per la verifica della progettazione. Si apre in una nuova scheda del browser.</p>
   <div class="progetto" id="progetto">Progetto Trimble Connect: lettura in corso…</div>
 
-  <a class="pulsante" id="link-dashboard" target="_blank" rel="noopener">
+  <a class="pulsante" id="link-mio-report" target="_blank" rel="noopener">
+    Il mio report di verifica
+    <span id="mio-report-sub">I ToDo della tua disciplina e quelli che hai creato o commentato, con le anomalie</span>
+  </a>
+  <a class="pulsante secondario" id="link-dashboard" target="_blank" rel="noopener">
     Apri Nexcommon Report
     <span>Dashboard dei rilievi e schede ispettive</span>
   </a>
@@ -34,7 +38,7 @@
     <span id="nota-sub">Verifica dell'elenco elaborati con i file del progetto</span>
   </a>
 
-  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v2</small>
+  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v3</small>
   <small>Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
     copia l'indirizzo <span id="indirizzi"></span></small>
 </main>
@@ -46,8 +50,11 @@
   var NOTA      = DASHBOARD + "/api/modulo/apri";
   // Con il progetto letto da Trimble Connect la Nota si apre con il progetto già selezionato.
   var MODULO    = "https://verifica-elaborati-production.up.railway.app";
+  // Report dell'ispettore: la dashboard (dalla 1.2.6) importa il progetto e mostra i rilievi di chi ha aperto l'estensione.
+  var MIO_REPORT = DASHBOARD + "/";
 
   document.getElementById("link-dashboard").href = DASHBOARD;
+  document.getElementById("link-mio-report").href = MIO_REPORT;
   document.getElementById("link-nota").href = NOTA;
   document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + NOTA;
 </script>
@@ -71,7 +78,13 @@
           });
         } catch (e) {}
         var leggi = api.project.getProject ? api.project.getProject() : api.project.getCurrentProject();
-        return leggi.then(function (p) {
+        // Utente Trimble che ha aperto l'estensione (nome ed email): serve al report dell'ispettore.
+        var leggiUtente = (api.user && api.user.getUser) ? api.user.getUser().catch(function () { return null; })
+                                                         : Promise.resolve(null);
+        return Promise.all([leggi, leggiUtente]).then(function (r) {
+          var p = r[0], u = r[1] || {};
+          var nomeUtente = [u.firstName, u.lastName].filter(Boolean).join(" ").trim();
+          var emailUtente = String(u.email || "").trim();
           box.textContent = "Progetto Trimble Connect: " + ((p && p.name) || "—");
           // ID del progetto: dalla Workspace API, altrimenti dall'indirizzo di Trimble Connect
           // (…/projects/<ID>/…) che il browser passa come pagina di provenienza.
@@ -83,20 +96,30 @@
             fonte = "indirizzo";
           }
           document.getElementById("diagnostica").textContent =
-            "Estensione v2 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            "Estensione v3 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            " · utente: " + (emailUtente || nomeUtente || "non letto") +
             " · campi API: " + (p ? Object.keys(p).join(", ") : "nessuno");
           if (/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
-            var nota = MODULO + "/?progetto=" + encodeURIComponent(id);
+            var nota = MODULO + "/?progetto=" + encodeURIComponent(id) +
+                       (p && p.name ? "&nome=" + encodeURIComponent(p.name) : "");
             document.getElementById("link-nota").href = nota;
             document.getElementById("nota-sub").textContent =
               "Si apre con il progetto «" + (p.name || p.id) + "» già selezionato";
             document.getElementById("indirizzi").textContent = DASHBOARD + "  oppure  " + nota;
+            var mio = MIO_REPORT + "?progetto=" + encodeURIComponent(id) +
+                      (p && p.name ? "&nome=" + encodeURIComponent(p.name) : "") +
+                      (emailUtente ? "&ispettore=" + encodeURIComponent(emailUtente) : "") +
+                      (nomeUtente ? "&nome_ispettore=" + encodeURIComponent(nomeUtente) : "");
+            document.getElementById("link-mio-report").href = mio;
+            document.getElementById("mio-report-sub").textContent =
+              "Progetto «" + (p.name || id) + "»" + (nomeUtente ? " · ispettore " + nomeUtente : "") +
+              ": ToDo della tua disciplina e quelli che hai creato o commentato, con le anomalie";
           }
         });
       })
       .catch(function (e) {
         box.textContent = "Progetto Trimble Connect non letto (i pulsanti funzionano comunque).";
-        document.getElementById("diagnostica").textContent = "Estensione v2 · errore: " + (e && e.message ? e.message : e);
+        document.getElementById("diagnostica").textContent = "Estensione v3 · errore: " + (e && e.message ? e.message : e);
       });
   })();
 </script>
