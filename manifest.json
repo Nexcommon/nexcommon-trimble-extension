@@ -2,6 +2,9 @@
   "title": "Nexcommon Report",
   "icon": "https://nexcommon.github.io/nexcommon-trimble-extension/icona.svg",
   "url": "https://nexcommon.github.io/nexcommon-trimble-extension/index.html",
-  "description": "Apre Nexcommon Report e la Nota di Ricezione Elaborati dal progetto Trimble Connect.",
-  "enabled": true
+  "description": "Autoverifica dell'ispettore prima dell'invio al PM: anomalie dei ToDo e correzioni proposte.",
+  "enabled": true,
+  "extensionType": [
+    "project"
+  ]
 }
