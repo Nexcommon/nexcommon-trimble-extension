@@ -31,7 +31,7 @@
     <span id="mio-report-sub">Lettura del progetto e dell'utente Trimble in corso…</span>
   </a>
 
-  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v6</small>
+  <small id="diagnostica" style="color:#98a2ad;margin-top:6px">Estensione v7</small>
   <small id="aiuto" style="display:none">Se il pulsante non apre la pagina, il browser potrebbe bloccare le nuove schede:
     copia l'indirizzo <span id="indirizzi"></span></small>
 </main>
@@ -100,6 +100,28 @@
   function reportNonDisponibile(motivo) {
     document.getElementById("mio-report-sub").textContent = motivo;
   }
+
+  // v7: il report è riservato a chi può accedere alla piattaforma (ispettori, PM e
+  // segreteria ITS, ispettori esterni abilitati). Progettisti e stazione appaltante,
+  // anche se membri del progetto Trimble, vedono solo un avviso.
+  var CONSENTITO = DASHBOARD + "/api/auth/consentito";
+  function verificaAbilitazione(email) {
+    if (!email) return Promise.resolve(false);
+    return fetch(CONSENTITO, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (d) { return Boolean(d && d.consentito); });
+  }
+  function riservato() {
+    var a = document.getElementById("link-mio-report");
+    a.style.display = "none";
+    document.querySelector("main > p").textContent =
+      "Funzione riservata agli ispettori, ai PM e alla segreteria dell'organismo di verifica.";
+  }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/trimble-connect-workspace-api@0.3.38/dist/iife/trimbleconnect.workspace.api.js"></script>
 <script>
@@ -153,13 +175,16 @@
             fonte = "indirizzo";
           }
           document.getElementById("diagnostica").textContent =
-            "Estensione v6 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
+            "Estensione v7 · ID progetto: " + (id || "non letto") + (id ? " (" + fonte + ")" : "") +
             " · utente: " + (emailUtente || nomeUtente || "non letto");
           if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
             reportNonDisponibile("Progetto Trimble non letto: ricarica la pagina (Ctrl+F5) e riprova.");
           } else if (!emailUtente && !nomeUtente) {
             reportNonDisponibile("Utente Trimble non letto: ricarica la pagina (Ctrl+F5) e riprova.");
           } else {
+            reportNonDisponibile("Verifica dell'abilitazione in corso…");
+            verificaAbilitazione(emailUtente).then(function (ok) {
+              if (!ok) { riservato(); return; }
             var mio = MIO_REPORT + "?progetto=" + encodeURIComponent(id) +
                       (p && p.name ? "&nome=" + encodeURIComponent(p.name) : "") +
                       (emailUtente ? "&ispettore=" + encodeURIComponent(emailUtente) : "") +
@@ -168,13 +193,16 @@
             attivaReport(mio,
               "Progetto «" + (p.name || id) + "»" + (nomeUtente ? " · " + nomeUtente : "") +
               ": esito del controllo dei tuoi ToDo — «Tutto OK» o le anomalie, con le correzioni proposte, prima dell'invio al PM");
+            }).catch(function () {
+              reportNonDisponibile("Verifica dell'abilitazione non riuscita: ricarica la pagina (Ctrl+F5) e riprova.");
+            });
           }
         });
       })
       .catch(function (e) {
         box.textContent = "Progetto Trimble Connect non letto.";
         reportNonDisponibile("Collegamento con Trimble Connect non riuscito: ricarica la pagina (Ctrl+F5) e riprova.");
-        document.getElementById("diagnostica").textContent = "Estensione v6 · errore: " + (e && e.message ? e.message : e);
+        document.getElementById("diagnostica").textContent = "Estensione v7 · errore: " + (e && e.message ? e.message : e);
       });
   })();
 </script>
